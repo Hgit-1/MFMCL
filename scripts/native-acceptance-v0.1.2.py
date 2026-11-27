@@ -49,11 +49,19 @@ if WINDOWS:
                     name = control.element_info.name or ''
                     if types and control.element_info.control_type not in types:
                         continue
-                    if any(expected in name if partial else name == expected for expected in names) and control.is_visible():
+                    if any(expected in name if partial else name == expected for expected in names):
                         return control
             except (InvalidWindowHandle, RuntimeError, OSError):
                 continue
         return None
+
+    def start_window(proc):
+        try:
+            window = desktop.window(process=proc.pid, title='MFMCL')
+            if window.exists(timeout=12):
+                window.maximize()
+        except Exception as error:
+            print('Could not maximize Windows candidate:', error, flush=True)
 
     def app_find(proc, names, role='control'):
         types = ('Button', 'CheckBox', 'ToggleButton', 'Custom') if role == 'control' else None
@@ -205,7 +213,10 @@ def counts():
 
 
 def start():
-    return subprocess.Popen([os.environ['MFMCL_BIN']])
+    proc = subprocess.Popen([os.environ['MFMCL_BIN']])
+    if WINDOWS:
+        start_window(proc)
+    return proc
 
 
 def restart(proc):
