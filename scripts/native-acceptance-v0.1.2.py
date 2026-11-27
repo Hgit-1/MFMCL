@@ -269,7 +269,8 @@ def main():
         assert (DATA / 'plugins' / PLUGIN / 'manifest.json').is_file()
         assert counts() == 0
         click(wait(lambda: app_find(proc, CLOSE), 'dismiss approval'))
-        wait(lambda: app_find(proc, REVIEW), 'review after dismissal')
+        wait(lambda: not app_find(proc, APPROVE), 'approval dialog dismissed')
+        assert counts() == 0
         proc = restart(proc)
         open_plugins(proc)
         wait(lambda: app_find(proc, REVIEW), 'review after restart')
