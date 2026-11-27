@@ -77,7 +77,7 @@ if WINDOWS:
 
     def click_import(element):
         element.set_focus()
-        element.click_input()
+        send_keys('{SPACE}')
 
     def dismiss_panel(panel):
         panel.set_focus()
@@ -97,6 +97,11 @@ if WINDOWS:
             if win.element_info.process_id != proc.pid and win.element_info.class_name != '#32770':
                 continue
             try:
+                if win.element_info.process_id == proc.pid and win.class_name() == 'Tauri Window':
+                    for node in win.descendants()[:300]:
+                        name = node.element_info.name or ''
+                        if name:
+                            print('App control:', node.element_info.control_type, repr(name), flush=True)
                 win.capture_as_image().save(ROOT / 'evidence' / f'windows-{i}.png')
             except Exception as error:
                 print('Screenshot unavailable:', error, flush=True)
@@ -250,8 +255,17 @@ def main():
         assert AX.AXIsProcessTrusted(), 'Runner has not granted Accessibility permission to the test process'
     proc = start()
     try:
-        click(wait(lambda: app_find(proc, ACCEPT), 'terms prompt'))
-        click(wait(lambda: app_find(proc, SKIP), 'skip setup'))
+        if WINDOWS:
+            first = wait(lambda: app_find(proc, ACCEPT) or app_find(proc, SKIP) or app_find(proc, PLUGINS),
+                         'initial WebView contents', timeout=60)
+            if first.element_info.name in ACCEPT:
+                click(first)
+                first = wait(lambda: app_find(proc, SKIP) or app_find(proc, PLUGINS), 'setup or sidebar')
+            if first.element_info.name in SKIP:
+                click(first)
+        else:
+            click(wait(lambda: app_find(proc, ACCEPT), 'terms prompt'))
+            click(wait(lambda: app_find(proc, SKIP), 'skip setup'))
         wait(lambda: app_find(proc, PLUGINS), 'launcher sidebar after setup')
         time.sleep(8)
         click_import(open_plugins(proc))
